@@ -1,207 +1,52 @@
-# FareHarbor — Platform Map & Working Prototype
+# Fareharbor
 
-A complete, navigable map of the FareHarbor operator platform: what it is, every
-section it contains, how the sections relate, and a working prototype of all of
-them running against one shared data model.
+**What it is.** A browser-only prototype and written map of the FareHarbor operator platform (booking software for tour, activity and rental businesses), built as plain ES modules and CSS with no dependencies. **What it does.** 29 working sections (bookings, calendar, check-in, items, pricing, payments, reports, and more) run against one in-memory demo database of 41 tables, with four documents explaining the platform. **Status: finished snapshot / reference prototype.** It runs without a server-side backend, and nothing is saved between page loads.
 
-**Open `index.html` in a browser.** No build step, no install, no server
-required. It is plain ES modules and CSS.
+## Where it fits
+
+Standalone. The repo does not mention Ghost, NODE, GCR or CyberCheck. It reads as a study or a template of a booking-operator back office (the operator in the demo is fictional; `docs/` describes FareHarbor the platform). The A NEXT GENT stack has booking and availability ideas of its own; whether this prototype was meant to feed them is not stated here. The repo `Peek-pro` is the same kind of thing for a different vendor.
+
+## How it works
+
+1. `index.html` loads three stylesheets (`styles/tokens.css`, `base.css`, `components.css`) and `app/main.js`.
+2. `app/main.js` is the composition root. Its `MODULES` array lists the 29 sections; a registry (`app/core/registry.js`) derives the sidebar, routes, global search and command palette from them. Removing a section means removing one import.
+3. `app/data/schema.js` declares 41 tables once (types and relations). `app/data/seed.js` generates a deterministic dataset from a fixed seed (about 52,000 rows, per the README, which I did not count). `app/data/db.js` provides `query`, `get`, `rel`, `children`, `groupBy` and writes that append to an audit log. `app/data/domain.js` holds business rules (pricing, capacity, refunds, manifests, metrics).
+4. `app/core/router.js` is a hash router (every filter and tab is in the URL, e.g. `#/bookings`, `#/storefront`). `app/core/store.js` is a small reactive store; only theme and sidebar preferences are saved to `localStorage`.
+5. Each file in `app/modules/` registers a section. The Guest Storefront and New Booking sections create real booking rows; the calendar changes availability counts; reports recompute from the rows.
+6. Booking data changes live in memory only; reload to reset. `Settings > Data & retention > Regenerate demo data` makes a new dataset.
+
+## What's inside
+
+| Path | Contents |
+|---|---|
+| `index.html` | entry page |
+| `styles/` | `tokens.css` (design tokens), `base.css` (shell and layout), `components.css` |
+| `app/main.js` | composition root, module list, boot, keyboard shortcuts |
+| `app/core/` | `dom.js` (hyperscript `h()`), `store.js`, `router.js`, `registry.js`, `format.js`, `download.js`, and `ui/` (`shell`, `kit`, `table` (sort, filter, page, bulk, CSV), `overlay`, `chart` (SVG, no library)) |
+| `app/data/` | `schema.js`, `seed.js`, `db.js`, `domain.js` |
+| `app/modules/` | one file per section: home, today, tasks; bookings, calendar, checkin, resources; items, pricing, customfields, waivers; contacts, messaging, giftcards, memberships; payments, payouts; distribution, widgets, marketplaces; reports; users, settings, integrations, activity; datamodel, guide; book, storefront; plus `_shared.js` |
+| `docs/` | `PLATFORM-MAP.md` (scope, UX), `UX-FLOWS.md` (six journeys), `DATA-MODEL.md` (generated from the schema; I regenerated it and it matches), `MODULE-GUIDE.md` (how to add a section) |
+| `dist/prototype.html` | the whole app packed into one HTML file (about 590 KB, built by `tools/bundle.mjs`) |
+| `tools/` | `bundle.mjs` (single-file build), `gen-docs.mjs` (schema to markdown) |
+
+Size: about 9,400 lines of JavaScript under `app/`, 2,000 lines of docs.
+
+## Run / deploy
 
 ```bash
-git clone https://github.com/CultureReset/Fareharbor
-cd Fareharbor
-python3 -m http.server 8000     # or: npx serve .  — any static server
-# then open http://localhost:8000
+python3 -m http.server 8000      # any static server; file:// does not work for ES modules
+# open http://localhost:8000
+node tools/bundle.mjs > dist/prototype.html     # rebuild the single-file version
+node tools/gen-docs.mjs > docs/DATA-MODEL.md    # regenerate the schema doc
 ```
+Keyboard: `Ctrl/Cmd+K` command palette, `/` search, `B` new booking, `T` theme, `\` sidebar, `G` then `H B C I R T` to jump. No ports, env vars, Docker or CI. There are no tests.
 
-(Opening the file directly with `file://` will not work — ES modules need an
-origin. Any static server does.)
+## Last month
 
-There is also a **single-file build** at `dist/prototype.html` — the whole
-application, all 45 modules and every stylesheet, packed into one HTML file with
-no external references. Rebuild it with:
+No commits since 2026-11-07. The repo has four commits, all by one author on 2026-08-30 (scaffold, all 29 sections, the platform map and generated docs, and a fix so exports work when the page cannot start its own download). A second branch `claude/repo-code-analysis-y4n1k7` exists with a later README; I did not diff it.
 
-```bash
-node tools/bundle.mjs > dist/prototype.html
-```
+## Gaps and risks
 
----
-
-## What this is
-
-FareHarbor is booking and management software for tour, activity, attraction and
-rental operators. This repository maps the whole platform two ways:
-
-1. **A working prototype** — 29 sections, all functional, all reading and
-   writing the same in-memory database of 41 tables and roughly 52,000 rows.
-2. **Written documentation** — [`docs/`](docs/), plus a **Platform Map** section
-   inside the app itself that explains the system while you are looking at it.
-
-Nothing is a static mockup. The two booking flows genuinely create bookings; the
-calendar genuinely decrements capacity; the reports genuinely recompute.
-
----
-
-## Start here
-
-| If you want to… | Go to |
-|---|---|
-| Understand the platform in ten minutes | **Platform Map** in the app (`#/guide`) |
-| See the operator's daily view | **Home** and **Today** |
-| See every table and how they join | **Data Model** (`#/datamodel`) |
-| Watch a booking get created | **Guest Storefront** (`#/storefront`) |
-| Take a booking as an agent would | **New Booking** (`#/book`) |
-| See how a section is built | [`app/modules/bookings.js`](app/modules/bookings.js) |
-| Add your own section | [`docs/MODULE-GUIDE.md`](docs/MODULE-GUIDE.md) |
-
-### Documentation
-
-| Document | Covers |
-|---|---|
-| [`docs/PLATFORM-MAP.md`](docs/PLATFORM-MAP.md) | The full scope: what FareHarbor is, the information architecture, every section's UI and UX, the design system, and the principles behind it |
-| [`docs/UX-FLOWS.md`](docs/UX-FLOWS.md) | Six journeys end to end, with the screens involved and the rows each one writes |
-| [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md) | Every table and field, generated from the schema so it cannot drift |
-| [`docs/MODULE-GUIDE.md`](docs/MODULE-GUIDE.md) | How to add a section, a table, a report or a column |
-
----
-
-## The sections
-
-**Overview** — Home · Today · Tasks
-**Operations** — Bookings · Calendar · Check-in & Manifests · Resources
-**Catalog** — Items · Pricing & Promos · Custom Fields · Waivers
-**Guests** — Contacts · Messaging · Gift Cards · Memberships
-**Money** — Payments · Payouts
-**Distribution** — Affiliates & Channels · Book Buttons · Marketplaces
-**Insights** — Reports
-**Admin** — Users & Roles · Settings · Integrations & API · Activity Log
-**Reference** — Data Model · Platform Map · New Booking · Guest Storefront
-
-Each is one file in [`app/modules/`](app/modules/). Each declares its own
-sidebar entry, routes, search contributions and command-palette verbs.
-
----
-
-## The one sentence that explains the data model
-
-> An **item** is a product; it generates dated **availability** rows; a guest
-> books one, producing a **booking** that holds a **booking_customer** per seat
-> and a **payment** per transaction; payments settle in a **payout**.
-
-Almost every screen is a different view onto that chain. The calendar is
-availabilities by date. A manifest is one availability joined to its bookings
-and their customers. A report is that chain grouped and totalled.
-
-Full detail: [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md) and the in-app Data
-Model explorer, both generated from [`app/data/schema.js`](app/data/schema.js).
-
----
-
-## Architecture
-
-```
-index.html                  Entry point. Loads three stylesheets and one module.
-styles/
-  tokens.css                Design tokens. Change these to re-skin everything.
-  base.css                  Reset, app shell grid, sidebar, page scaffolding.
-  components.css            The component library.
-app/
-  main.js                   Composition root. The MODULES array is the only
-                            place that knows which sections exist.
-  core/
-    dom.js                  h() hyperscript. Returns real DOM nodes.
-    store.js                Reactive store + pub/sub bus.
-    router.js               Hash router. Every filter and tab lives in the URL.
-    registry.js             The modularity seam — see below.
-    format.js               Money, dates, durations, relative times.
-    ui/
-      shell.js              Top bar, sidebar, global search, command palette.
-      kit.js                Cards, buttons, badges, stats, tabs, forms, tables.
-      table.js              DataTable: sort, search, filter, page, select,
-                            bulk actions, CSV export.
-      overlay.js            Drawers, modals, menus, toasts, confirms.
-      chart.js              Sparkline, bar, ranked bar, donut, heatmap — SVG,
-                            no library.
-  data/
-    schema.js               41 tables declared once, with types and relations.
-    seed.js                 Deterministic generator. Same seed, same data.
-    db.js                   query / get / rel / children / groupBy, plus writes
-                            that append to the audit log.
-    domain.js               Business rules: pricing, capacity, refunds,
-                            manifests, metrics.
-  modules/
-    _shared.js              The booking detail panel and cross-section helpers.
-    *.js                    One file per section.
-docs/                       The written map.
-```
-
-### What "modular" means here
-
-- **Nothing in the shell names a section.** The sidebar, router, global search
-  and command palette are all derived from the registry. Removing a section is
-  removing one import line from `app/main.js`.
-- **Every list is the same component.** `dataTable()` takes column definitions;
-  sorting, searching, filtering, pagination, selection, bulk actions and CSV
-  export come for free.
-- **Every report is the same engine.** Datasets, dimensions and measures are
-  declared in a table at the top of `reports.js`. Adding a report is adding a
-  row, not writing a screen.
-- **Business rules are not in the UI.** A screen never computes a price or
-  decides whether a departure is full. It asks `domain.js`.
-- **The data layer is swappable.** Modules call `db.query()`, never a raw array.
-  Pointing this at a real API means changing one file.
-
----
-
-## Where to change things
-
-| To change… | Edit |
-|---|---|
-| Colours, spacing, typography | `styles/tokens.css` |
-| A table or a field | `app/data/schema.js` |
-| How much demo data, and of what shape | `app/data/seed.js` |
-| A pricing, capacity or refund rule | `app/data/domain.js` |
-| What a list column shows | the `columns` array in that section |
-| Which sections exist | the `MODULES` array in `app/main.js` |
-| The demo company, items and staff | the vocab blocks at the top of `seed.js` |
-
----
-
-## Keyboard
-
-| Key | Does |
-|---|---|
-| `⌘K` / `Ctrl+K` | Command palette — every section and quick action |
-| `/` | Focus the global search box |
-| `B` | Start a new booking |
-| `T` | Toggle light and dark |
-| `\` | Collapse the sidebar |
-| `G` then `H` `B` `C` `I` `R` `T` | Home, Bookings, Calendar, Items, Reports, Today |
-| `Esc` | Close the top drawer, modal or menu |
-
----
-
-## Tooling
-
-Two small scripts, neither of which the application depends on:
-
-| Script | Does |
-|---|---|
-| `node tools/gen-docs.mjs > docs/DATA-MODEL.md` | Regenerates the schema reference from `app/data/schema.js` |
-| `node tools/bundle.mjs > dist/prototype.html` | Packs the app into one self-contained HTML file |
-
----
-
-## Notes on the data
-
-The dataset is generated at load from a fixed seed, so it is identical on every
-reload and every link is stable. It reconciles: booking totals equal the sum of
-their customers plus taxes minus discounts; payouts equal the payments they
-contain; `availability.booked` equals the guests actually booked onto it.
-
-Changes you make in the browser are held in memory only — reload to reset, or
-use **Settings → Data & retention → Regenerate demo data** for a different
-random dataset. Nothing is written to disk and nothing leaves the browser.
-
-The company, staff, items and guests are invented. `docs/` describes FareHarbor
-the platform; the operator in the prototype is fictional.
+- Prototype only: no real backend, no persistence, no real payments or messaging; the Integrations and Widgets sections show example endpoint URLs and embed snippets pointing at fareharbor.com, nothing is called.
+- Text and structure follow a third-party commercial product (FareHarbor); the repo says the demo company and guests are invented.
+- No committed secrets found.
